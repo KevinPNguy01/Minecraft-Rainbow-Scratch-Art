@@ -42,11 +42,20 @@ GRASS = {"arch_top_l", "arch_top_c1", "arch_top_c2", "arch_top_r", "arch_r2_a",
 def build_cells():
     """cell (i, j, k) -> source block name (for colour)."""
     cells = {}
+    lowest = {}   # grid column -> lowest block seen in it
     for b in G["blocks"]:
         i, j, k = b["cell"]
-        bottom = k if i in TUNNEL else GROUND_K + 1   # walls beside the cave reach the ground
+        if i not in lowest or k < lowest[i]["cell"][2]:
+            lowest[i] = b
         for jj in range(j, BACK):
-            for kk in range(bottom, k + 1):
+            cells.setdefault((i, jj, k), b["name"])
+    # Walls beside the cave reach the ground, under the lowest block seen there.
+    for i, b in lowest.items():
+        if i in TUNNEL:
+            continue
+        _, j, k = b["cell"]
+        for jj in range(j, BACK):
+            for kk in range(GROUND_K + 1, k):
                 cells.setdefault((i, jj, kk), b["name"])
     xs = [c[0] for c in cells]
     zs = [c[2] for c in cells]
