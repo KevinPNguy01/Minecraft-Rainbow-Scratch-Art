@@ -54,6 +54,42 @@ MOBS = {
 }
 
 
+def _box(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+
+
+# Hand-placed inner lines for mobs whose insides are too dark or blurry to trace;
+# these replace the traced inner edges.
+MANUAL_INNER = {
+    "skeleton": [
+        _box(247.5, 408.5, 252.5, 411.5), _box(259.5, 408.5, 264.5, 411.5),  # eyes
+        _box(253.5, 411.5, 259.5, 414.5),                                     # nose
+        _box(248, 415, 265, 417.5),                                           # mouth
+        [(240.5, 421), (266, 421)],                                           # jaw line
+        _box(250, 424, 262, 434),                                             # ribcage
+        [(250, 427.5), (262, 427.5)], [(250, 431), (262, 431)],               # ribs
+        [(256, 434), (256, 451)],                                             # spine
+        [(262, 426), (277, 427)], [(262, 430), (277, 431)],                   # bow arm
+        [(264, 433), (268, 446)], [(267, 432), (271, 445)],                   # other arm
+        [(268, 401), (274, 405), (279, 414), (281, 423), (280, 437), (277, 447),
+         (272, 453)],                                                         # bow back
+        [(268, 404), (272, 407), (276, 415), (277, 423), (276, 436), (273, 446),
+         (270, 451)],                                                         # bow belly
+        [(268, 403), (270, 452)],                                             # bowstring
+        _box(244.5, 451, 267.5, 458),                                         # pelvis
+    ],
+    "zombie": [
+        _box(838, 405, 844, 409.5), _box(850, 405, 856, 409),                 # eyes
+        [(837, 418), (870, 418)],                                             # chin
+        [(840, 420), (840, 432)],                                             # near arm / shirt
+        [(861, 419), (861, 457)],                                             # far arm / shirt
+        [(862, 423), (887, 423)],                                             # sleeve
+        [(838, 457), (866, 457)],                                             # belt line
+        [(850, 460), (852, 484)],                                             # between legs
+    ],
+}
+
+
 def bbox(poly, pad=10):
     a = np.array(poly)
     return (*(a.min(0) - pad), *(a.max(0) + pad))
@@ -126,8 +162,9 @@ def trace_all(detail=0.5):
     out = {}
     for name, poly in MOBS.items():
         sil = segment(img, poly)
+        inner = MANUAL_INNER.get(name) or inner_edges(img, sil, detail)
         out[name] = {"box": bbox(poly), "rough": poly, "sil": sil,
-                     "outline": outline(sil), "inner": inner_edges(img, sil, detail)}
+                     "outline": outline(sil), "inner": inner}
     return out
 
 
