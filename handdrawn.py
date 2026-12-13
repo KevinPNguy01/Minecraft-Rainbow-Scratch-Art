@@ -72,8 +72,20 @@ grass_block(663, 357, 707, 400)
 grass_block(707, 357, 751, 400)
 rect(663, 400, 707, 440)
 
-# ---------------------------------------------------------------- Steve
-# head (slightly tilted)
+# ---------------------------------------------------------------- players + mobs
+# Traced from the picture (trace_mobs.py), drawn back to front over the scenery.
+from trace_mobs import trace_all  # noqa: E402
+
+for _name, _d in trace_all().items():
+    for _pts in _d["outline"]:
+        poly(_pts, 2)
+    for _pts in _d["inner"]:
+        line(_pts, 1)
+
+HAND_DRAWN_HEROES = False  # the earlier eyeballed Steve/Alex, kept for reference
+# ---------------------------------------------------------------- Steve (eyeballed)
+if HAND_DRAWN_HEROES:
+  # head (slightly tilted)
 poly([(509, 383), (564, 389), (563, 437), (508, 432)])
 line([(510, 404), (520, 405), (520, 402), (552, 405), (552, 409), (563, 410)])  # hairline
 eye(515, 406, 530, 414)
