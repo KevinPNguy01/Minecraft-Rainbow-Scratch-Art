@@ -25,3 +25,10 @@ Line art is on hold.
 - Right-centre terraces with flowers (760-900, 290-330), vines on the right trunk
 - Alex's legs/feet; Steve's leg pose; pickaxe angle
 - Colour: row 1 (y 157-313) render lacks blue; right canopy too bright
+
+## In flight (2026-12-13 ~11:00)
+- Bloom: render.add_bloom (compositor glare, BLOOM env, default 1.0) gave 29.02 -> 28.94.
+- Lighting sweep 2 running: `python blender/sweep.py` -> work/sweep2.log, work/sweep_best.json. Bake the
+  multipliers into the light energies in render.setup_lights when done (CaveGlow, CaveMouth, PathGlow,
+  FrontRight, HeroFill, MouthFloor, Key, amb).
+- Glow card (render.add_glow, GLOW env) tested 1/2/4: all worse; default 0. Score 28.51.
