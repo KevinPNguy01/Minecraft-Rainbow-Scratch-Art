@@ -1,0 +1,59 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	mods {
+		"scratchmap" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching("fabric.mod.json") { expand "version": version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Dev-only end-to-end test (./gradlew runSelftest). Not part of the built mod jar.
+sourceSets {
+	testmod {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.client.compileClasspath + sourceSets.main.output + sourceSets.client.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.client.runtimeClasspath + sourceSets.main.output + sourceSets.client.output
+	}
+}
+
+loom {
+	mods {
+		"scratchmap_selftest" {
+			sourceSet sourceSets.testmod
+		}
+	}
+	runs {
+		selftest {
+			client()
+			name = "Self Test Client"
+			source sourceSets.testmod
+			vmArg "-Dscratchmap.selftest=true"
+			vmArg "-Xmx6G"
+			programArgs "--width", "1600", "--height", "900"
+			runDir "run-selftest"
+		}
+	}
+}

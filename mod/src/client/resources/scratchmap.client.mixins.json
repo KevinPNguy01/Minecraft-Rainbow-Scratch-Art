@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.scratchmap.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["SpriteContentsAccessor"],
+	"injectors": {"defaultRequire": 1}
+}

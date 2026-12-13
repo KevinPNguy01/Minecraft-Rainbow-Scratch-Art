@@ -1,0 +1,9 @@
+{
+	"schemaVersion": 1,
+	"id": "scratchmap_selftest",
+	"version": "1.0.0",
+	"name": "Scratch Map self test (dev only)",
+	"environment": "client",
+	"entrypoints": {"client": ["dev.scratchmap.test.SelfTest"]},
+	"depends": {"scratchmap": "*"}
+}
