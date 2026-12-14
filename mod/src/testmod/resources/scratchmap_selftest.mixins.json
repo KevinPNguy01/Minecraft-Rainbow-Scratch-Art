@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.scratchmap.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["VideoTimerMixin", "VideoFrameMixin", "VideoSkinMixin"],
+	"injectors": {"defaultRequire": 1}
+}
