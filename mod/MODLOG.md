@@ -29,3 +29,13 @@
 - Gotcha: vanilla hand sway (LocalPlayer.xBob/yBob ease toward the view each tick) swung the held map off-centre
   on those turns. Video.beforeRender pins xBob/yBob (and the O copies) to the view on time-lapse frames.
 - Take 5 (averaged camera) kept as output/scratchmap_tracing_video*_take5.mp4.
+
+## Tracing video, take 7 (2026-12-14)
+- HEIGHT 40 (was 150): the floor fills the view and single blocks show.
+- Time-lapse hands: view + small sway in xBob/yBob (sines at ~0.1-0.25 Hz, plus a random nudge every 8 frames,
+  eased); the view pitch gets a matching 0.3 deg wobble. The first version was too lively; this is the toned-down one.
+- Finish: from ~450 blocks before the end (where the time-lapse slows down) the player faces one heading along
+  the logo (STEADY_LEN / FINAL_YAW) and scribbles back and forth. Real-speed yaw steps are now at most 0.2 deg/frame.
+  Gotcha: set a fixed heading as the unwound equivalent of the current yaw (yaw had wound to about -5850 deg), or
+  the frame interpolation spins thousands of degrees.
+- Take 6 kept as output/scratchmap_tracing_video*_take6.mp4; take 5 as *_take5.mp4.
