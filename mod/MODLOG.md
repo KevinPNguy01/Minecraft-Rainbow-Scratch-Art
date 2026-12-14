@@ -39,3 +39,10 @@
   Gotcha: set a fixed heading as the unwound equivalent of the current yaw (yaw had wound to about -5850 deg), or
   the frame interpolation spins thousands of degrees.
 - Take 6 kept as output/scratchmap_tracing_video*_take6.mp4; take 5 as *_take5.mp4.
+
+## Tracing video, take 8 (2026-12-14)
+- Pacing: 1.5 s look at the swirl, 4.5 s of the first line at real speed (FIRST_REAL), then the time-lapse
+  (ramp up 240 frames). The detail/foliage pass runs DETAIL_BOOST = 3x faster (multiplier eases between passes).
+  Real-speed ending: only the last ~10 blocks (FINAL_LEN), ramp down 200 frames. The look-down and big view are unchanged.
+- After the tracing: no tremor or wobble. The camera eases to the exact planned yaw/pitch over 0.5 s.
+- 126.6 s total; time-lapse up to 56x (about 170x in the detail pass).
