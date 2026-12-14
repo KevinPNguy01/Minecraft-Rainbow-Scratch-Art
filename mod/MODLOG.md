@@ -22,3 +22,10 @@
   fast time-lapse: ~64 deg off (was ~102), because the tracer jumps between short strokes in all directions.
 - The user prefers this: the held map stays steady in frame while the swirl background swings around.
 - Take 4 (smoothed camera) kept as output/scratchmap_tracing_video*_take4.mp4.
+
+## Tracing video, take 6 (2026-12-14)
+- Camera yaw = the exact heading at each frame's game time (CAMERA_EXACT in video_timeline.py), the same as the
+  map marker; hand tremor only at real speed. Time-lapse: median 56 deg of turn per frame, 5% over 250 deg.
+- Gotcha: vanilla hand sway (LocalPlayer.xBob/yBob ease toward the view each tick) swung the held map off-centre
+  on those turns. Video.beforeRender pins xBob/yBob (and the O copies) to the view on time-lapse frames.
+- Take 5 (averaged camera) kept as output/scratchmap_tracing_video*_take5.mp4.
