@@ -15,3 +15,10 @@
 - Verified 2026-12-13 with runSelftest: floor built (402 ticks), circle + line drawn, no line while the map was put away,
   map colours match the floor after /scratchmap reveal.
 - Untouched: the user's .minecraft. Tests only in mod/run-selftest.
+
+## Tracing video, take 5 (2026-12-14) - kept
+- Camera yaw follows the net direction the pen moved while drawing, averaged over ~0.5 s of video
+  (VIEW_AVG in blender/video_timeline.py), with a quick spring (omega >= 6). Real speed: ~4 deg off the line;
+  fast time-lapse: ~64 deg off (was ~102), because the tracer jumps between short strokes in all directions.
+- The user prefers this: the held map stays steady in frame while the swirl background swings around.
+- Take 4 (smoothed camera) kept as output/scratchmap_tracing_video*_take4.mp4.
