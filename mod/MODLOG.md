@@ -46,3 +46,10 @@
   Real-speed ending: only the last ~10 blocks (FINAL_LEN), ramp down 200 frames. The look-down and big view are unchanged.
 - After the tracing: no tremor or wobble. The camera eases to the exact planned yaw/pitch over 0.5 s.
 - 126.6 s total; time-lapse up to 56x (about 170x in the detail pass).
+
+## Tracing video, take 9 (2026-12-14)
+- Opening: the player looks out across the floor at pitch 30 and pans 70 deg past the swirl centre, then tilts down to the map.
+- The time-lapse is targeted at TIMELAPSE_SECONDS = 56 (frames with speed > real); smax about 100x; DETAIL_BOOST 4.
+- Time-lapse sway is 1.5x take 8's (hands 2.1/0.9 + 1.0 nudge yaw, 1.8/0.75 + 0.9 pitch; view pitch wobble 0.45 deg).
+- The big view is held 150 ticks (7.5 s). Total 80.6 s: 7.9 s real, then 56 s time-lapse, then 16.7 s real.
+- Known glitch (also in take 7): frames 0 to about 20 show the held map sliding down. The equip animation is left over from setup; still to fix.
