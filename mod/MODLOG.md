@@ -53,3 +53,12 @@
 - Time-lapse sway is 1.5x take 8's (hands 2.1/0.9 + 1.0 nudge yaw, 1.8/0.75 + 0.9 pitch; view pitch wobble 0.45 deg).
 - The big view is held 150 ticks (7.5 s). Total 80.6 s: 7.9 s real, then 56 s time-lapse, then 16.7 s real.
 - Known glitch (also in take 7): frames 0 to about 20 show the held map sliding down. The equip animation is left over from setup; still to fix.
+
+## Tracing video, take 10 (2026-12-14)
+- Opening: look left 40 deg (28 ticks), then sweep right 80 deg (44 ticks), then tilt down to the map.
+- Fix for the map flashing in the first frames: the client's selected slot is now set every tick while waiting in
+  phase 3, not just at the start of recording, so the equip animation is long over by frame 0.
+- Music: blender/video_music.py takes the raw recording (work/rec/take10_raw.mp4) and the song (the user's own
+  album-version mp3 from Downloads; not shipped). Song 2:13.5 lands on the big view (bigFrame). The video and the
+  music fade to black from song 2:17.5 over 2.5 s, and the video ends there. The song starts about 58 s in and
+  fades in over 2 s. The final hold is 131 ticks so the video ends exactly when the fade finishes.
