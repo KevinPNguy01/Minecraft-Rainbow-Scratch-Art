@@ -80,3 +80,12 @@
   originals out of the line mask. Fill paths step only within the shape and lift the pen otherwise.
 - Recorded and checked: the faces read clearly on the map. 78.8 s total; the time-lapse is 54 s.
 - Raw recording: work/rec/take11_raw.mp4. The music goes on with blender/video_music.py (AUDIO_LEAD 0.5 s).
+
+## Tracing video, take 12 (2026-12-14)
+- Gotcha: re-exporting the strokes (face fix) renumbered them. first_line(seed=188) then picked a short stroke by Alex
+  (take 11). The first stroke is now found by its endpoints (FIRST_AT), so it is the same 100-block Steve line again.
+- After the first line, the rest of the player pass is reordered nearest-next from the first line's end. The next
+  stroke starts about 2 blocks away, so it reads as one drawing growing, not a line and then a jump.
+- Each face fill is inserted right after the last mob stroke near it (export_strokes.py), so faces are drawn with
+  their own mob rather than at the end of the mob pass.
+- Raw recording: work/rec/take12_raw.mp4.
