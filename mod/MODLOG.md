@@ -72,3 +72,11 @@
 - The figure at the far right with the scribbled face is a rabbit, not a zombie (left as is).
 - Pacing: TIMELAPSE_SECONDS = 54. The logo runs at DETAIL_BOOST (4x) like the detail pass; the slow-down ramp starts
   from that boosted speed. The base time-lapse speed drops to about 89x (was 102x).
+
+## Tracing video, take 11 (2026-12-14)
+- Faces are now pixel art on the floor grid (FACE_ART in pen_animation.py). The creeper is its 8x8 texture pattern,
+  3 blocks per pixel and square, so the eyes' corners meet the mouth's corners exactly. The skeleton has 3-tall eyes
+  and a 2-tall mouth. The zombie has two 7x4 eyes that step up one block with the head tilt. FACE_REMOVE takes the
+  originals out of the line mask. Fill paths step only within the shape and lift the pen otherwise.
+- Recorded and checked: the faces read clearly on the map. 78.8 s total; the time-lapse is 54 s.
+- Raw recording: work/rec/take11_raw.mp4. The music goes on with blender/video_music.py (AUDIO_LEAD 0.5 s).
