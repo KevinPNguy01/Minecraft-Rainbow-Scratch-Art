@@ -62,3 +62,13 @@
   album-version mp3 from Downloads; not shipped). Song 2:13.5 lands on the big view (bigFrame). The video and the
   music fade to black from song 2:17.5 over 2.5 s, and the video ends there. The song starts about 58 s in and
   fades in over 2 s. The final hold is 131 ticks so the video ends exactly when the fade finishes.
+
+## Mob faces + pacing for take 11 (2026-12-14, not yet recorded)
+- The creeper face, skeleton eyes and mouth, and zombie eyes are solid black in the line art. Zhang-Suen thinning turned
+  them into stick figures ("Y" shapes, slanted dashes). pen_animation.py now has FACE_FEATURES (hand-read polygons in
+  1308x736 source px). They are removed from the line mask before thinning and drawn instead as back-and-forth fill
+  rows, one per floor block (FACE_FILLS). export_strokes.py puts the fills at the end of the mob pass.
+  Preview: output/face_fix_preview.png. Old strokes kept as work/strokes_before_faces.json.
+- The figure at the far right with the scribbled face is a rabbit, not a zombie (left as is).
+- Pacing: TIMELAPSE_SECONDS = 54. The logo runs at DETAIL_BOOST (4x) like the detail pass; the slow-down ramp starts
+  from that boosted speed. The base time-lapse speed drops to about 89x (was 102x).
