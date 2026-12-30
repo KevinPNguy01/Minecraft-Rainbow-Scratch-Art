@@ -10,15 +10,23 @@ public final class Net {
 	private Net() {
 	}
 
-	/** Canvas placement. width == 0 means there is no canvas. Sending it also clears the client's pixels. */
-	public record Info(int x0, int z0, int width, int height, int scale, int pen) implements CustomPacketPayload {
+	/**
+	 * Canvas placement. width == 0 means there is no canvas. Sending it also clears the client's pixels.
+	 * A pixel covers scale / res blocks: scale blocks per step, res pixels per step.
+	 */
+	public record Info(int x0, int z0, int width, int height, int scale, int pen, int res) implements CustomPacketPayload {
 		public static final Type<Info> TYPE = new Type<>(ScratchMap.id("info"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Info> CODEC = StreamCodec.of(
 				(buf, p) -> {
 					buf.writeVarInt(p.x0); buf.writeVarInt(p.z0); buf.writeVarInt(p.width);
-					buf.writeVarInt(p.height); buf.writeVarInt(p.scale); buf.writeVarInt(p.pen);
+					buf.writeVarInt(p.height); buf.writeVarInt(p.scale); buf.writeVarInt(p.pen); buf.writeVarInt(p.res);
 				},
-				buf -> new Info(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+				buf -> new Info(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+
+		/** Blocks per pixel. */
+		public double blocksPerPixel() {
+			return scale / (double) res;
+		}
 
 		@Override
 		public Type<Info> type() {

@@ -2,8 +2,18 @@
 	"schemaVersion": 1,
 	"id": "scratchmap_selftest",
 	"version": "1.0.0",
-	"name": "Scratch Map self test (dev only)",
+	"name": "Scratch Map self test + video (dev only)",
 	"environment": "client",
-	"entrypoints": {"client": ["dev.scratchmap.test.SelfTest"]},
-	"depends": {"scratchmap": "*"}
+	"entrypoints": {
+		"client": [
+			"dev.scratchmap.test.SelfTest",
+			"dev.scratchmap.test.VideoDirector"
+		]
+	},
+	"depends": {
+		"scratchmap": "*"
+	},
+	"mixins": [
+		"scratchmap_selftest.mixins.json"
+	]
 }

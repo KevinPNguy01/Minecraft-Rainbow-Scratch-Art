@@ -30,11 +30,16 @@ def trace_logo(img):
     logo = ((sat < 70) | (val < 70)).astype(np.uint8)          # sky is saturated blue
     logo = cv2.morphologyEx(logo, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
     gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-    face = ((gray > 165) & (logo > 0)).astype(np.uint8)        # light letter faces
-    face = cv2.morphologyEx(face, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    gray = cv2.medianBlur(gray, 3)                             # drop the stone speckle
+    face = ((gray > 150) & (logo > 0)).astype(np.uint8)        # light letter faces
+    face = cv2.morphologyEx(face, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    face = cv2.morphologyEx(face, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    body = ((gray > 75) & (logo > 0)).astype(np.uint8)         # letters incl. their sides
+    body = cv2.morphologyEx(body, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     off = np.array([x0, y0], np.float32)
     fill = [c + off for c in _contours(logo, 400, 1.0)]
-    lines = [c + off for c in _contours(face, 12, 0.8, cv2.RETR_LIST)]
+    lines = [c + off for c in _contours(body, 30, 1.0, cv2.RETR_LIST)]
+    lines += [c + off for c in _contours(face, 20, 1.0, cv2.RETR_LIST)]
     return {"fill": fill, "lines": lines}
 
 
@@ -46,8 +51,8 @@ def trace_water(img):
     keep[380:, :720] = 1                                        # waterfall + pond only
     water &= keep
     water = cv2.morphologyEx(water, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
-    water = cv2.morphologyEx(water, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-    return {"fill": _contours(water, 600, 2.0), "lines": []}
+    water = cv2.morphologyEx(water, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    return {"fill": _contours(water, 600, 3.5), "lines": []}
 
 
 def trace_flowers(img, avoid):
@@ -55,15 +60,17 @@ def trace_flowers(img, avoid):
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
     white = (s < 45) & (v > 205)
     lilac = (h >= 120) & (h <= 160) & (s > 50) & (v > 170)
-    yellow = (h >= 15) & (h <= 32) & (s > 120) & (v > 200)
     fill = []
-    for m in (white, lilac, yellow):
+    for m in (white, lilac):
         m = (m & (avoid == 0)).astype(np.uint8)
         m[:120] = 0                                             # logo area
         m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         for c in _contours(m, 45, 1.0):
             x, y, w, hh = cv2.boundingRect(c.astype(np.int32))
-            if max(w, hh) <= 45 and min(w, hh) >= 6:            # flower-sized blobs only
+            ci = c.astype(np.int32)
+            solid = cv2.contourArea(ci) / max(cv2.contourArea(cv2.convexHull(ci)), 1)
+            if max(w, hh) <= 40 and min(w, hh) >= 8 and max(w, hh) < 1.7 * min(w, hh) \
+                    and solid > 0.7:                          # round, flower-sized blobs
                 fill.append(c)
     return {"fill": fill, "lines": []}
 

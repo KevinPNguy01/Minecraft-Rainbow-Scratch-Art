@@ -16,14 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The Scratch Map's item icon is the vanilla empty map icon, recoloured when the atlas loads like the black map:
- * the paper becomes the dark fill, the ragged edge the grey outline (vanilla shading kept). Recolouring the game's
+ * the paper becomes the dark fill, the ragged edge a light outline (vanilla shading kept), and one traced rainbow
+ * line goes across it, so it stands out in a dark hotbar slot. Recolouring the game's
  * own texture at load time means no Mojang texture is shipped; the mod's own icon is only the fallback.
  */
 @Mixin(SpriteContents.class)
 abstract class ItemIconMixin {
 	private static final Identifier SELF = Identifier.fromNamespaceAndPath("scratchmap", "item/scratch_map");
 	private static final Identifier VANILLA = Identifier.withDefaultNamespace("textures/item/map.png");
-	private static final int FILL = 0x141318, OUTLINE = 0x4C4856;
+	private static final int FILL = 0x1E1C24, OUTLINE = 0xC8C4D2;
+	/** The traced line, from its red end to its violet end (pixels of the 16x16 icon). */
+	private static final int[][] LINE = {{4, 11}, {5, 11}, {5, 10}, {6, 10}, {6, 9}, {7, 9}, {7, 8}, {8, 8}, {9, 8}, {9, 7},
+			{10, 7}, {10, 6}, {11, 6}, {11, 5}};
 
 	@Shadow private NativeImage originalImage;
 
@@ -53,6 +57,12 @@ abstract class ItemIconMixin {
 					}
 					int rr = clamp((base >> 16 & 255) * k), gg = clamp((base >> 8 & 255) * k), bb = clamp((base & 255) * k);
 					originalImage.setPixel(x, y, a << 24 | rr << 16 | gg << 8 | bb);
+				}
+			}
+			if (src.getWidth() == 16) {
+				for (int i = 0; i < LINE.length; i++) {
+					int rgb = java.awt.Color.HSBtoRGB(0.83f * i / (LINE.length - 1), 0.75f, 1f) & 0xFFFFFF;
+					originalImage.setPixel(LINE[i][0], LINE[i][1], 0xFF000000 | rgb);
 				}
 			}
 		} catch (Exception e) {

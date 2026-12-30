@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "dev.scratchmap.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["SpriteContentsAccessor"],
+	"client": ["SpriteContentsAccessor", "FirstPersonMapMixin", "ItemIconMixin"],
 	"injectors": {"defaultRequire": 1}
 }

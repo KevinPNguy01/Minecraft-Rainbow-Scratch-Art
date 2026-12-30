@@ -52,7 +52,16 @@ loom {
 			source sourceSets.testmod
 			vmArg "-Dscratchmap.selftest=true"
 			vmArg "-Xmx6G"
-			programArgs "--width", "1600", "--height", "900"
+			// window size for screenshots: ./gradlew runSelftest -PsmWidth=1920 -PsmHeight=1080 [-PsmFullscreen]
+			programArgs "--width", (project.findProperty("smWidth") ?: "1600").toString(), "--height", (project.findProperty("smHeight") ?: "900").toString()
+			if (project.hasProperty("smFullscreen")) programArgs "--fullscreen"
+			// record the tracing video: ./gradlew runSelftest -PsmVideo=<dir with setup.json, ticks.bin, frames.bin> -PsmVideoOut=<mp4>
+			if (project.hasProperty("smVideo")) {
+				vmArg "-Dscratchmap.video=" + project.property("smVideo")
+				vmArg "-Dscratchmap.video.out=" + (project.findProperty("smVideoOut") ?: "video.mp4")
+				vmArg "-Dscratchmap.video.ffmpeg=" + (project.findProperty("smFfmpeg") ?: "ffmpeg")
+				if (project.hasProperty("smVideoFrames")) vmArg "-Dscratchmap.video.frames=" + project.property("smVideoFrames")
+			}
 			runDir "run-selftest"
 		}
 	}

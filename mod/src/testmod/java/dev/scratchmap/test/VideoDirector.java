@@ -88,6 +88,7 @@ public class VideoDirector implements ClientModInitializer {
 						command(p, "gamerule advance_weather false");
 						command(p, "weather clear");
 						command(p, "gamerule spawn_mobs false");
+						command(p, "gamerule send_command_feedback false");
 						command(p, "scratchmap setup");
 					});
 				}
@@ -103,10 +104,12 @@ public class VideoDirector implements ClientModInitializer {
 			}
 			case 3 -> { // wait for the server side, the whole floor loaded, and the terrain around the start built
 				if (!serverDone) return;
+				// the first frame's slot from now on, so the hand's switch animation is long over when recording starts
+				mc.player.getInventory().setSelectedSlot(Video.slot[0]);
 				onServer(mc, p -> allLoaded = floorLoaded(p.level()));
 				if (!allLoaded || ++ticks < 100 || !mc.levelRenderer.hasRenderedAllSections()) return;
 				phase = 4;
-				mc.player.getInventory().setSelectedSlot(0);
+				mc.player.getInventory().setSelectedSlot(Video.slot[0]);
 				dev.scratchmap.client.ScratchMapClientAccess.style(3);
 				mc.gui.hud.getChat().clearMessages(false);
 				mc.gui.toastManager().clear();
@@ -152,10 +155,11 @@ public class VideoDirector implements ClientModInitializer {
 			inv.setItem(s.get(0).getAsInt(), new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(s.get(1).getAsString())), s.get(2).getAsInt()));
 		}
 		inv.setItem(Video.setup.get("mapSlot").getAsInt(), new ItemStack(ScratchMap.SCRATCH_MAP));
-		inv.setSelectedSlot(0);
-		p.getAbilities().flying = false;
+		inv.setSelectedSlot(Video.slot[0]);
+		double sy = Video.setup.has("startY") ? Video.setup.get("startY").getAsDouble() : 0;
+		p.getAbilities().flying = sy > 0.05;
 		p.onUpdateAbilities();
-		p.connection.teleport(sx, top, sz, Video.camYaw[0], Video.camPitch[0]);
+		p.connection.teleport(sx, top + sy, sz, Video.camYaw[0], Video.camPitch[0]);
 		Video.LOG.info("floor corner {}, {}, top y {}; start {}, {}", x0, z0, top, sx, sz);
 		serverDone = true;
 	}

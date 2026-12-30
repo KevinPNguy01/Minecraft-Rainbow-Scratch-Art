@@ -96,9 +96,7 @@ def params(ent, st):
     ps += [(("root", a), 10.0) for a in range(3)]
     for k, o in ent.parts.items():
         if k in OVERLAY or o.parent != ent.root:
-            if k not in ("head",) and o.parent != ent.root:
-                # nested non-overlay parts (ears, beak) are left alone
-                continue
+            continue   # overlays and nested parts (ears, beak) follow their parent
         ps += [(("parts", k, a), 15.0) for a in range(3)]
     for k in ent.items:
         ps += [(("items", k, 0), 1.5), (("items", k, 1), 1.5), (("items", k, 2), 12.0)]

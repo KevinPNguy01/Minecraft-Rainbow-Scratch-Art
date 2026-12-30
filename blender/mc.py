@@ -75,6 +75,7 @@ BLOCK_TEX = {
     "oak_leaves": ("oak_leaves",) * 3,
     "dark_oak_leaves": ("dark_oak_leaves",) * 3,
     "birch_leaves": ("birch_leaves",) * 3,
+    "water": ("water",) * 3,
 }
 LEAVES = {"oak_leaves", "dark_oak_leaves", "birch_leaves"}
 
@@ -93,18 +94,25 @@ def _add(a, b, s=1.0):
     return tuple(x + s * y for x, y in zip(a, b))
 
 
-def voxel_mesh(name, cells, origin=(0, 0, 0)):
-    """cells: {(i, j, k): block type}. Builds one mesh of the faces touching air."""
+def voxel_mesh(name, cells, origin=(0, 0, 0), occluders=None, material_kw=None, top_drop=0.0):
+    """cells: {(i, j, k): block type}. Builds one mesh of the faces touching air.
+    occluders: more cells that hide faces but are not built. top_drop lowers top faces
+    (water surface)."""
+    occluders = occluders or {}
+    material_kw = material_kw or {}
     verts, faces, uvs, mats = [], [], [], []
     keys = []
     for (i, j, k), bt in cells.items():
         top, side, bottom = BLOCK_TEX[bt]
         for d, o, u, v, which in FACES:
-            nb = cells.get((i + d[0], j + d[1], k + d[2]))
+            key = (i + d[0], j + d[1], k + d[2])
+            nb = cells.get(key, occluders.get(key))
             if nb is not None and (nb not in LEAVES or bt in LEAVES):
                 continue
             base = _add(origin, (i + o[0], j + o[1], k + o[2]))
             quad = [base, _add(base, u), _add(_add(base, u), v), _add(base, v)]
+            if top_drop and (i, j, k + 1) not in cells:
+                quad = [(x, y, z - top_drop if z > k + origin[2] + 0.5 else z) for x, y, z in quad]
             n = len(verts)
             verts += quad
             faces.append((n, n + 1, n + 2, n + 3))
@@ -113,7 +121,7 @@ def voxel_mesh(name, cells, origin=(0, 0, 0)):
             if tex not in keys:
                 keys.append(tex)
             mats.append(keys.index(tex))
-    return _mesh_object(name, verts, faces, uvs, mats, [block_mat(t) for t in keys])
+    return _mesh_object(name, verts, faces, uvs, mats, [block_mat(t, **material_kw) for t in keys])
 
 
 def _mesh_object(name, verts, faces, uvs, mat_idx, materials, collection=None):
@@ -206,6 +214,7 @@ class Entity:
         self.root.rotation_euler = (0, 0, math.radians(yaw))
         self.root.scale = (scale / 16,) * 3
         self.parts = {}
+        self.items = {}
 
     def part(self, name, size, uv, pivot, offset, parent=None, inflate=0.0, mirror=False,
              tex=None, tex_size=None, rot=(0, 0, 0)):
@@ -219,6 +228,25 @@ class Entity:
         obj.location = pivot
         obj.rotation_euler = tuple(math.radians(a) for a in rot)
         self.parts[name] = obj
+        return obj
+
+    def item(self, part, tex_path, grip, angle, size=16.0, handle=(0.12, 0.12), name="item"):
+        """Held item as a flat textured quad in the part's local XZ plane (facing the
+        camera when the part isn't yawed). grip: hand point (pixels, part-local);
+        angle: direction the item's tip points, degrees from local +X towards +Z;
+        handle: the grip's position in the texture (fraction from bottom-left)."""
+        a1, a2 = math.radians(angle - 45), math.radians(angle + 45)
+        ua = (math.cos(a1) * size, 0, math.sin(a1) * size)
+        va = (math.cos(a2) * size, 0, math.sin(a2) * size)
+        o = tuple(g - handle[0] * x - handle[1] * y for g, x, y in zip(grip, ua, va))
+        corners = [o, _add(o, ua), _add(_add(o, ua), va), _add(o, va)]
+        corners = [tuple(c - g for c, g in zip(cc, grip)) for cc in corners]  # origin at the grip
+        mat = material(f"item_{Path(tex_path).stem}", tex_path)
+        obj = _mesh_object(f"{self.name}.{name}", corners, [(0, 1, 2, 3)],
+                           [(0, 0), (1, 0), (1, 1), (0, 1)], [0], [mat])
+        obj.parent = self.parts[part] if part else self.root
+        obj.location = grip
+        self.items[name] = obj
         return obj
 
     def pose(self, **rots):
@@ -275,9 +303,9 @@ def creeper(name, location, yaw=0):
 def pig(name, location, yaw=0):
     e = Entity(name, ENTITY / "pig/pig_temperate.png", (64, 64), location, yaw)
     # body box is 10x16x8 lying along Y: modelled upright then tipped forward 90 deg
-    e.part("body", (10, 16, 8), (28, 8), (0, 0, 11), (-5, -4, -8), rot=(90, 0, 0))
-    e.part("head", (8, 8, 8), (0, 0), (0, -6, 8), (-4, -8, 0))
-    e.part("snout", (4, 3, 1), (16, 16), (0, 0, 0), (-2, -9, 1), parent="head")
+    e.part("body", (10, 16, 8), (28, 8), (0, 2, 13), (-5, -4, -8), rot=(90, 0, 0))
+    e.part("head", (8, 8, 8), (0, 0), (0, -6, 12), (-4, -8, -4))
+    e.part("snout", (4, 3, 1), (16, 16), (0, 0, 0), (-2, -9, -3), parent="head")
     for nm, x, y in (("leg_fr", -3, -5), ("leg_fl", 3, -5), ("leg_br", -3, 7), ("leg_bl", 3, 7)):
         e.part(nm, (4, 6, 4), (0, 16), (x, y, 6), (-2, -2, -6))
     return e
@@ -286,11 +314,11 @@ def pig(name, location, yaw=0):
 def sheep(name, location, yaw=0):
     e = Entity(name, ENTITY / "sheep/sheep.png", (64, 32), location, yaw)
     wool = ENTITY / "sheep/sheep_wool.png"
-    e.part("body", (8, 16, 6), (28, 8), (0, 2, 19), (-4, -3, -16), rot=(90, 0, 0))
-    e.part("body_wool", (8, 16, 6), (28, 8), (0, 0, 0), (-4, -3, -16), parent="body",
+    e.part("body", (8, 16, 6), (28, 8), (0, 1, 19), (-4, -3, -8), rot=(90, 0, 0))
+    e.part("body_wool", (8, 16, 6), (28, 8), (0, 0, 0), (-4, -3, -8), parent="body",
            inflate=1.75, tex=wool, tex_size=(64, 32))
-    e.part("head", (6, 6, 8), (0, 0), (0, -8, 18), (-3, -8, -2))
-    e.part("head_wool", (6, 6, 6), (0, 0), (0, 0, 0), (-3, -6, -1), parent="head",
+    e.part("head", (6, 6, 8), (0, 0), (0, -8, 18), (-3, -6, -2))
+    e.part("head_wool", (6, 6, 6), (0, 0), (0, 0, 0), (-3, -4, -2), parent="head",
            inflate=0.6, tex=wool, tex_size=(64, 32))
     for nm, x, y in (("leg_fr", -3, -5), ("leg_fl", 3, -5), ("leg_br", -3, 7), ("leg_bl", 3, 7)):
         e.part(nm, (4, 12, 4), (0, 16), (x, y, 12), (-2, -2, -12))
@@ -307,17 +335,51 @@ def chicken(name, location, yaw=0):
     e.part("wattle", (2, 2, 2), (14, 4), (0, 0, 0), (-1, -3, 0), parent="head")
     e.part("wing_r", (1, 4, 6), (24, 13), (-3, 0, 11), (-1, -3, -4))
     e.part("wing_l", (1, 4, 6), (24, 13), (3, 0, 11), (0, -3, -4))
-    e.part("leg_r", (3, 5, 3), (26, 0), (-1, 1, 5), (-2, -1, -5))
-    e.part("leg_l", (3, 5, 3), (26, 0), (2, 1, 5), (-1, -1, -5))
+    e.part("leg_r", (3, 5, 3), (26, 0), (-2, 1, 5), (-1, -3, -5))
+    e.part("leg_l", (3, 5, 3), (26, 0), (1, 1, 5), (-1, -3, -5))
     return e
 
 
 def enderman(name, location, yaw=0):
     e = Entity(name, ENTITY / "enderman/enderman.png", (64, 32), location, yaw)
-    e.part("body", (8, 12, 4), (32, 16), (0, 0, 26), (-4, -2, 0))
-    e.part("head", (8, 8, 8), (0, 0), (0, 0, 38), (-4, -4, 0))
-    e.part("arm_r", (2, 30, 2), (56, 0), (-5, 0, 36), (-1, -1, -28))
-    e.part("arm_l", (2, 30, 2), (56, 0), (5, 0, 36), (-1, -1, -28), mirror=True)
-    e.part("leg_r", (2, 30, 2), (56, 0), (-2, 0, 26), (-1, -1, -30))
-    e.part("leg_l", (2, 30, 2), (56, 0), (2, 0, 26), (-1, -1, -30), mirror=True)
+    e.part("body", (8, 12, 4), (32, 16), (0, 0, 30), (-4, -2, 0))
+    e.part("head", (8, 8, 8), (0, 0), (0, 0, 42), (-4, -4, 0))
+    e.part("arm_r", (2, 30, 2), (56, 0), (-5, 0, 40), (-1, -1, -28))
+    e.part("arm_l", (2, 30, 2), (56, 0), (5, 0, 40), (-1, -1, -28), mirror=True)
+    e.part("leg_r", (2, 30, 2), (56, 0), (-2, 0, 30), (-1, -1, -30))
+    e.part("leg_l", (2, 30, 2), (56, 0), (2, 0, 30), (-1, -1, -30), mirror=True)
+    return e
+
+
+def rabbit(name, location, yaw=0):
+    """Rabbit, rearing up (as in the key art). Boxes read from the 64x64 texture."""
+    e = Entity(name, ENTITY / "rabbit/rabbit_brown.png", (64, 64), location, yaw)
+    e.part("body", (8, 6, 10), (0, 0), (0, 4, 3), (-4, -10, 0), rot=(-35, 0, 0))
+    e.part("head", (5, 5, 5), (0, 16), (0, -9, 4), (-2.5, -4, 0), parent="body", rot=(25, 0, 0))
+    e.part("ear_r", (2, 5, 1), (26, 0), (-1.5, -1, 5), (-1, 0, 0), parent="head", rot=(10, 0, -8))
+    e.part("ear_l", (2, 5, 1), (32, 0), (1.5, -1, 5), (-1, 0, 0), parent="head", rot=(10, 0, 8))
+    e.part("haunch_r", (2, 4, 6), (20, 16), (-3.5, 2, 0), (-1, -4, 0))
+    e.part("haunch_l", (2, 4, 6), (20, 16), (3.5, 2, 0), (-1, -4, 0))
+    e.part("foot_r", (2, 1, 7), (36, 18), (-3.5, 2, 0), (-1, -6, 0))
+    e.part("foot_l", (2, 1, 7), (36, 18), (3.5, 2, 0), (-1, -6, 0))
+    e.part("arm_r", (2, 6, 2), (26, 24), (-2, -8, 1), (-1, -1, -6), parent="body", rot=(50, 0, 0))
+    e.part("arm_l", (2, 6, 2), (42, 24), (2, -8, 1), (-1, -1, -6), parent="body", rot=(50, 0, 0))
+    return e
+
+
+def bat(name, location, yaw=0):
+    """Bat with wings raised."""
+    e = Entity(name, ENTITY / "bat/bat.png", (32, 32), location, yaw)
+    e.part("body", (3, 5, 2), (0, 11), (0, 0, 2), (-1.5, -1, 0))
+    e.part("head", (4, 3, 3), (0, 0), (0, 0, 7), (-2, -1.5, 0))
+    e.part("wing_r", (8, 7, 0), (12, 0), (-1.5, 0, 6), (-8, 0, -6), rot=(0, -35, 0))
+    e.part("wing_l", (8, 7, 0), (12, 8), (1.5, 0, 6), (0, 0, -6), rot=(0, 35, 0), mirror=True)
+    return e
+
+
+def salmon(name, location, yaw=0):
+    """Salmon: front and rear body halves (the front is named head for fitting)."""
+    e = Entity(name, ENTITY / "fish/salmon.png", (32, 32), location, yaw)
+    e.part("head", (3, 5, 8), (0, 0), (0, 0, 0), (-1.5, -8, 0))
+    e.part("rear", (3, 5, 8), (0, 13), (0, 0, 0), (-1.5, 0, 0), rot=(0, 0, 12))
     return e

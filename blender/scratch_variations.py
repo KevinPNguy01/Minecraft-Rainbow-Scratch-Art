@@ -39,41 +39,63 @@ def palette(t, cols):
 
 
 def patchwork():
-    r = np.random.default_rng(7).random((9, 16)).astype(np.float32)
+    r = np.random.default_rng(7).random((int(9 * R ** 0.5), int(16 * R ** 0.5))).astype(np.float32)
     n = cv2.resize(cv2.GaussianBlur(r, (0, 0), 0.8), (W, H), interpolation=cv2.INTER_CUBIC)
     n = (np.argsort(np.argsort(n.ravel())) / n.size).reshape(H, W)
     cols = np.array([(255, 60, 60), (255, 160, 0), (255, 240, 0), (60, 230, 80), (40, 170, 255), (190, 90, 255)],
                     np.float32)[:, ::-1]
-    return cv2.GaussianBlur(cols[np.minimum((n * 6).astype(int), 5)], (0, 0), 6)
+    return cv2.GaussianBlur(cols[np.minimum((n * 6).astype(int), 5)], (0, 0), 4)
 
 
-n1, n2 = noise(180, 2), noise(60, 3)
+R = float(os.environ.get("REPEAT", "3"))  # how many times each pattern repeats (thinner bands)
+OUT = os.environ.get("OUTDIR", "output/variations")
+n1, n2 = noise(180 / R ** 0.5, 2), noise(60, 3)
+ang = np.arctan2(v - 0.62, (u - 0.5) * 1.78) / (2 * np.pi)
+rad = np.sqrt(((u - 0.5) * 1.78) ** 2 + (v - 0.62) ** 2)
 V = {
-    "01_diagonal_rainbow": hsv((u * 0.8 + v * 1.2) / 2 * 1.6),
-    "02_horizontal_bands": hsv(v),
-    "03_vertical_bands": hsv(u * 1.5),
-    "04_radial_burst": hsv(np.sqrt((u - 0.5) ** 2 + ((v - 0.62) * 0.56) ** 2) * 2.2),
-    "05_angular_swirl": hsv(np.arctan2(v - 0.62, (u - 0.5) * 1.78) / (2 * np.pi) + np.sqrt((u - 0.5) ** 2 + (v - 0.62) ** 2) * 0.8),
-    "06_marbled_blobs": hsv(n1 * 2.5),
-    "07_wavy_stripes": hsv(v * 1.4 + 0.06 * np.sin(u * 18) + n2 * 0.15),
-    "08_pastel": hsv((u + v) * 0.8, s=120),
-    "09_neon": palette((u * 0.7 + v) * 1.2, [(255, 0, 200), (0, 240, 255), (120, 255, 0), (255, 230, 0), (255, 60, 0)]),
-    "10_sunset": palette(v + n1 * 0.3, [(255, 214, 0), (255, 120, 0), (255, 40, 90), (220, 60, 220), (140, 100, 255)]),
-    "11_ocean": palette(u * 0.6 + v * 0.6 + n1 * 0.4, [(0, 255, 200), (0, 200, 255), (60, 140, 255), (150, 110, 255), (0, 240, 150)]),
-    "12_forest_minecraft": palette(v * 0.9 + n1 * 0.5, [(130, 240, 50), (70, 210, 70), (220, 160, 90), (120, 210, 255), (250, 240, 100)]),
-    "13_holographic": hsv(u * 0.5 + v * 0.3 + n2 * 0.6, s=150),
+    "01_diagonal_rainbow": hsv((u * 0.8 + v * 1.2) / 2 * 1.6 * R),
+    "02_horizontal_bands": hsv(v * R),
+    "03_vertical_bands": hsv(u * 1.5 * R),
+    "04_radial_burst": hsv(rad / 1.78 * 2.2 * R),
+    "05_angular_swirl": hsv((ang + rad * 0.45) * R),
+    "06_marbled_blobs": hsv(n1 * 2.5 * R),
+    "07_wavy_stripes": hsv((v * 1.4 + 0.06 * np.sin(u * 18 * R ** 0.5) + n2 * 0.15) * R),
+    "08_pastel": hsv((u + v) * 0.8 * R, s=120),
+    "09_neon": palette((u * 0.7 + v) * 1.2 * R, [(255, 0, 200), (0, 240, 255), (120, 255, 0), (255, 230, 0), (255, 60, 0)]),
+    "10_sunset": palette((v + n1 * 0.3) * R, [(255, 214, 0), (255, 120, 0), (255, 40, 90), (220, 60, 220), (140, 100, 255)]),
+    "11_ocean": palette((u * 0.6 + v * 0.6 + n1 * 0.4) * R, [(0, 255, 200), (0, 200, 255), (60, 140, 255), (150, 110, 255), (0, 240, 150)]),
+    "12_forest_minecraft": palette((v * 0.9 + n1 * 0.5) * R, [(130, 240, 50), (70, 210, 70), (220, 160, 90), (120, 210, 255), (250, 240, 100)]),
+    "13_holographic": hsv((u * 0.5 + v * 0.3 + n2 * 0.6) * R, s=150),
     "14_classic_patchwork": patchwork(),
+    # colour wheels: hue = angle around a centre point; R = number of times the wheel repeats
+    "15_color_wheel_cave": hsv(ang * R),
+    "16_color_wheel_centre": hsv((np.arctan2(v - 0.5, (u - 0.5) * 1.78) / (2 * np.pi) + 0.25) * R),
+    "17_color_wheel_white_centre": hsv(ang * R, s=np.clip(rad / 0.6, 0, 1) * 235),
+    "18_color_wheel_twin": hsv(2 * ang * R),
+    # vertical bands with red/orange/yellow down the middle of the picture
+    "19_vertical_bands_warm_centre": hsv((u - 0.5) * 1.5 * R + 0.08),
 }
+ONLY = os.environ.get("ONLY")
+if ONLY:
+    V = {k: val for k, val in V.items() if k.startswith(tuple(ONLY.split(",")))}
 coat = (np.full((H, W, 1), 14, np.float32) + rng.normal(0, 3, (H, W, 1)).astype(np.float32)
         + 7 * np.exp(-((x - W * 0.3) ** 2 + (y - H * 0.2) ** 2) / (2 * (W * 0.5) ** 2))[..., None])
-os.makedirs('output/variations', exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
 th = []
 for k, rb in V.items():
-    out = np.clip(coat * (1 - m) + brighten(rb) * m, 0, 255).astype(np.uint8)
-    cv2.imwrite(f'output/variations/{k}.png', out)
+    if os.environ.get("BG") == "1":   # just the rainbow layer, no coating or lines
+        out = brighten(rb).astype(np.uint8)
+    else:
+        out = np.clip(coat * (1 - m) + brighten(rb) * m, 0, 255).astype(np.uint8)
+    cv2.imwrite(f'{OUT}/{k}.png', out)
     t = cv2.resize(out, (654, 368), interpolation=cv2.INTER_AREA)
     cv2.putText(t, k.replace('_', ' '), (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2, cv2.LINE_AA)
     th.append(t)
+th += [np.zeros_like(th[0])] * (len(th) % 2)
 rows = [np.hstack(th[i:i + 2]) for i in range(0, len(th), 2)]
-cv2.imwrite('output/variations/_overview_a.png', np.vstack(rows[:4]))
-cv2.imwrite('output/variations/_overview_b.png', np.vstack(rows[4:]))
+if ONLY:
+    cv2.imwrite(OUT + '/_overview_selected.png', np.vstack(rows))
+else:
+    cv2.imwrite(OUT + '/_overview_a.png', np.vstack(rows[:4]))
+    cv2.imwrite(OUT + '/_overview_b.png', np.vstack(rows[4:7]))
+    cv2.imwrite(OUT + '/_overview_c.png', np.vstack(rows[7:]))

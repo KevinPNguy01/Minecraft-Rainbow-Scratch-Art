@@ -5,6 +5,14 @@ Writes work/strokes.json: {"w": 1920, "h": 1080, "strokes": [{"kind": k, "pts": 
 import json
 src = open("blender/pen_animation.py", encoding="utf-8").read()
 exec(src[:src.index("# ---- timeline")])
+import numpy as np
+# each face fill goes in right after the last stroke of its own head, so a mob's face is drawn with the mob
+after = {}
+for f in FACE_FILLS:
+    c = f.mean(0)
+    near = [i for i, (st, k) in enumerate(order) if k == "mob" and np.min(np.hypot(*(st - c).T)) < 22]
+    after.setdefault(max(near), []).append(f)
+order = [x for i, it in enumerate(order) for x in [it] + [(f, "mob") for f in after.get(i, [])]]
 out = {"w": W, "h": H, "strokes": [{"kind": k, "pts": [[round(float(x), 2), round(float(y), 2)] for x, y in st]} for st, k in order]}
 json.dump(out, open("work/strokes.json", "w", encoding="utf-8"))
 import numpy as np

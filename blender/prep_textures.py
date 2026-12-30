@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets/mc/assets/minecraft/textures"
 OUT = ROOT / "assets/derived"
 
-GRASS = (0x79, 0xC0, 0x5A)      # bright plains green, as in the key art
-FOLIAGE = (0x4E, 0x9A, 0x2E)
+GRASS = (0x96, 0xE0, 0x48)      # bright plains green, as in the key art
+FOLIAGE = (0x24, 0x50, 0x3C)
 BIRCH = (0x80, 0xA7, 0x55)
-WATER = (0x3F, 0x76, 0xE4)
+WATER = (0x22, 0x66, 0xFF)
 
 
 def load(rel):
@@ -32,13 +32,22 @@ def tint(im, rgb):
     return Image.merge("RGBA", (*col.split(), a))
 
 
+def opaque(im, rgb, dark=0.6, soften=0.55):
+    """Leaves as solid blocks (the key art's style): holes filled with a darker tint,
+    and the pattern's contrast lowered (the art's leaves are smooth)."""
+    bg = Image.new("RGBA", im.size, tuple(int(c * dark) for c in rgb) + (255,))
+    bg.alpha_composite(im)
+    flat = Image.new("RGBA", im.size, tuple(int(c * (1 + dark) / 2) for c in rgb) + (255,))
+    return Image.blend(bg, flat, soften)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = {
         "grass_top": tint(load("block/grass_block_top.png"), GRASS),
-        "oak_leaves": tint(load("block/oak_leaves.png"), FOLIAGE),
-        "dark_oak_leaves": tint(load("block/dark_oak_leaves.png"), FOLIAGE),
-        "birch_leaves": tint(load("block/birch_leaves.png"), BIRCH),
+        "oak_leaves": opaque(tint(load("block/oak_leaves.png"), FOLIAGE), FOLIAGE, 0.75),
+        "dark_oak_leaves": opaque(tint(load("block/dark_oak_leaves.png"), FOLIAGE), FOLIAGE, 0.5),
+        "birch_leaves": opaque(tint(load("block/birch_leaves.png"), BIRCH), BIRCH),
         "short_grass": tint(load("block/short_grass.png"), GRASS),
         "tall_grass_bottom": tint(load("block/tall_grass_bottom.png"), GRASS),
         "tall_grass_top": tint(load("block/tall_grass_top.png"), GRASS),
@@ -61,6 +70,8 @@ def main():
             im = load(p)
             if name == "sugar_cane":
                 im = tint(im, GRASS)
+            if name == "stone":   # the art's stone reads lavender-blue in the dusk light
+                im = tint(im, (0xE8, 0xD8, 0xFF))
             jobs[name] = im
     for name, im in jobs.items():
         im.save(OUT / f"{name}.png")

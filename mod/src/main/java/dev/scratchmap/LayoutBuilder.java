@@ -38,7 +38,7 @@ public final class LayoutBuilder {
 	private static Job job;
 
 	private record Job(ServerLevel level, ServerPlayer owner, Layout layout, int x0, int z0, int y, int scale, int pen,
-			int cx0, int cz0, int cx1, int cz1, int[] next) {
+			int res, int cx0, int cz0, int cx1, int cz1, int[] next) {
 	}
 
 	private LayoutBuilder() {
@@ -52,7 +52,11 @@ public final class LayoutBuilder {
 			for (int i = 0; i < arr.size(); i++) {
 				Identifier id = Identifier.parse(arr.get(i).getAsString());
 				Block block = BuiltInRegistries.BLOCK.getValue(id);
-				palette[i] = (block == null ? Blocks.WHITE_CONCRETE : block).defaultBlockState();
+				if (block == null || block == Blocks.AIR) {
+					ScratchMap.LOGGER.warn("Unknown palette block {}, using smooth stone", id);
+					block = Blocks.SMOOTH_STONE;
+				}
+				palette[i] = block.defaultBlockState();
 			}
 		}
 		try (InputStream in = open("layout.bin"); DataInputStream data = new DataInputStream(in)) {
@@ -64,7 +68,7 @@ public final class LayoutBuilder {
 		}
 	}
 
-	private static InputStream open(String name) throws IOException {
+	static InputStream open(String name) throws IOException {
 		InputStream in = LayoutBuilder.class.getResourceAsStream("/data/scratchmap/layout/" + name);
 		if (in == null) throw new IOException("missing layout resource " + name);
 		return in;
@@ -75,10 +79,10 @@ public final class LayoutBuilder {
 	}
 
 	/** Start building the floor centred on (cx, cz) with its top at y. */
-	static void start(ServerLevel level, ServerPlayer owner, Layout layout, int cx, int cz, int y, int scale, int pen) {
+	static void start(ServerLevel level, ServerPlayer owner, Layout layout, int cx, int cz, int y, int scale, int pen, int res) {
 		int w = layout.width() * scale, h = layout.height() * scale;
 		int x0 = cx - w / 2, z0 = cz - h / 2;
-		job = new Job(level, owner, layout, x0, z0, y, scale, pen,
+		job = new Job(level, owner, layout, x0, z0, y, scale, pen, res,
 				Math.floorDiv(x0, 16), Math.floorDiv(z0, 16), Math.floorDiv(x0 + w - 1, 16), Math.floorDiv(z0 + h - 1, 16),
 				new int[]{Math.floorDiv(x0, 16), Math.floorDiv(z0, 16), 0});
 		Canvas.current = null;
@@ -127,13 +131,14 @@ public final class LayoutBuilder {
 
 	private static void finish(MinecraftServer server, Job j) {
 		job = null;
-		Canvas c = new Canvas(j.x0, j.z0, j.layout.width(), j.layout.height(), j.scale, j.pen);
+		Canvas c = new Canvas(j.x0, j.z0, j.layout.width() * j.res, j.layout.height() * j.res, j.scale, j.pen, j.res);
 		c.dirty = true;
 		Canvas.current = c;
 		Canvas.broadcastAll(server);
 		if (j.owner != null) {
-			j.owner.sendSystemMessage(Component.literal("Swirl floor done: " + c.width * c.scale + " x " + c.height * c.scale
-					+ " blocks from (" + c.x0 + ", " + c.z0 + "). Hold the Scratch Map and walk to draw."), false);
+			j.owner.sendSystemMessage(Component.literal("Swirl floor done: " + j.layout.width() * j.scale + " x " + j.layout.height() * j.scale
+					+ " blocks from (" + c.x0 + ", " + c.z0 + "), map " + c.width + " x " + c.height
+					+ " pixels. Hold the Scratch Map and walk to draw."), false);
 		}
 		ScratchMap.LOGGER.info("Built swirl floor {}x{} px at {}, {}, y {}", c.width, c.height, c.x0, c.z0, j.y);
 	}

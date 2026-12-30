@@ -1,0 +1,12 @@
+/work/
+/output/
+/.claude/
+/assets/mc/
+**/__pycache__/
+*.pyc
+*.blend1
+/mod/.gradle/
+/mod/build/
+/mod/run/
+/mod/run-selftest/
+*.log

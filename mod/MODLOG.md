@@ -14,7 +14,51 @@
   5. DynamicTexture is gone; see the client line above.
 - Verified 2026-12-13 with runSelftest: floor built (402 ticks), circle + line drawn, no line while the map was put away,
   map colours match the floor after /scratchmap reveal.
+- Held like a vanilla map (2026-12-13): first person maps live in FirstPersonHandsAndItemsRenderer (26.4; was ItemInHandRenderer).
+  Mixin: @ModifyExpressionValue on itemStack.has(DataComponents.MAP_ID) in submitArmWithItem (so the scratch map gets the vanilla
+  one/two-handed map poses and pitch tilt), and @Inject HEAD cancellable on submitMap to draw our quads with the same transforms.
+  Map units: vanilla picture 128x128 + 7 border; ours keeps the centre and area (170.7 x 96 at 16:9). Paper = 9-slice of
+  textures/map/map_background_checkerboard.png (128 px over 142 units; keep 8 px ends, repeat the even-length middle so the checker
+  phase holds), built at runtime from the resource manager. Picture at z -0.01, marker sprite (map_decorations atlas, "player" /
+  "player_off_map") at z -0.02 with vanilla's 16-step rotation.
+  Gotcha 6: RenderTypes.text draws the picture before the paper behind it, so semi-transparent picture pixels show the world, not
+  the paper. Keep picture pixels opaque or fully clear (vanilla does); the pencil guide is pre-blended with the paper colour.
+  Sources: unzipped the loom sources jars (from Minecraft-Fireworks' loom cache) to ~/mc264-decomp, outside the repo.
+- Later (2026-12-13): pencil guide and G key removed; paper is now the plain textures/map/map_background.png (64 px, 9-slice ends
+  of 4 px) so unexplored parts look like an empty vanilla map. /scratchmap trace fills guide.png lines (alpha >= 90) widened by the
+  pen radius, with the layout's block per pixel (no world sampling, so it works for unloaded chunks). Verified with runSelftest.
+- Resolution + styles (2026-12-13): Canvas/Net.Info gained res (pixels per scale blocks; default 2 -> 2048x1152 on the same
+  1024x576 floor). Save format v2 (v1 loads as res 1). Client texture is now made by hand with a full mip chain
+  (device.createTexture(label, 5, RGBA8_UNORM, w, h, 1, mips) + sampler LINEAR min / NEAREST mag / mipmaps) and dirty-rect
+  uploads per level (NativeImage.writeToGpuTexture(enc, tex, mip, 0, x, y) writes a whole small image at an offset). The canvas
+  is fully opaque (unexplored = paper's centre colour), so mip averaging never makes see-through pixels (gotcha 6).
+  NativeImage.getPixelABGR is private in 26.4: use getPixel/setPixel (ARGB). Trace samples guide.png bilinearly.
+  Styles (client, N key): paper / black (0x0E0E10 coat) / dark (colours x 0.70) / black map: a second paper texture recoloured
+  from map_background.png (pixels equal to the paper centre colour -> 0x141318, other opaque pixels, i.e. vanilla's darker edge,
+  -> outline 0x4C4856), with unexplored canvas pixels in the same fill so it is one sheet. Verified with runSelftest.
+- Gradient floor + sharper held map (2026-12-13): layout script now dithers along a hue ramp (48 swirl hues -> nearest block in
+  Lab -> 12 stops) with 64x64 void-and-cluster blue noise, so bands fade into each other (SM_DITHER=diffusion = old look).
+  Canvas sampler: device.createSampler(clamp, clamp, LINEAR, NEAREST, min(16, limits.maxAnisotropy) unless
+  hintsAndWorkarounds().anisotropyHasKnownIssues(), OptionalDouble.empty()); TextureResources.close() does not close the sampler,
+  so it is closed separately. runSelftest takes -PsmWidth/-PsmHeight/-PsmFullscreen; verified at 1920x1080 and 2560x1440.
+- Tracing video (2026-12-13): blender/export_strokes.py (pen-animation strokes) -> blender/video_timeline.py plans every
+  tick + frame (work/video). Dev testmod VideoDirector/Video records frame by frame: DeltaTracker$Timer.advanceGameTime
+  overridden while recording, Math.min(10, ticks) cap redirected in Minecraft.runTick, camera set before renderFrame,
+  main render target copied to a GpuBuffer after it and piped to ffmpeg (rgba + vflip). Skin: AbstractClientPlayer.getSkin
+  -> PlayerSkin.insecure(ResourceTexture). Run: ./gradlew runSelftest -PsmWidth=1920 -PsmHeight=1080 -PsmVideo=<abs work/video>
+  -PsmVideoOut=<mp4> -PsmFfmpeg=<ffmpeg.exe>. Mod change: Canvas.penMoved on every move / held-item packet
+  (ServerPenMixin), so fast flight traces the exact path. 26.4 gamerules are snake_case (advance_time).
 - Untouched: the user's .minecraft. Tests only in mod/run-selftest.
+
+## Tracing video, take 4 (2026-12-14)
+- Opens in the sky over the swirl; the map is in hotbar slot 1; the first line is ~95 blocks down Steve's side
+  (player strokes 188-191 chained into his leg), traced at real speed.
+- The map stays in hand: between lines the pen is lifted instead of swapping items (no flicker).
+  New command `/scratchmap pen up|down` (Canvas.setPenLifted). Gotcha: in 26.4 chat commands are run through the
+  server's main task queue while movement packets go through `PacketProcessor`, so a command can overtake or trail
+  the moves around it. The video therefore carries the pen state in the movement packet's horizontal-collision
+  bit (testmod VideoPenSendMixin / VideoPenReceiveMixin), which stays in order.
+- Item icon: vanilla map shape, black paper, light outline, one rainbow traced line (readable in a dark slot).
 
 ## Tracing video, take 5 (2026-12-14) - kept
 - Camera yaw follows the net direction the pen moved while drawing, averaged over ~0.5 s of video

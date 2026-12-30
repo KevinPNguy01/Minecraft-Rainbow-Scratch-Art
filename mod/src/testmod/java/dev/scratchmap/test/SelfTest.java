@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -28,12 +30,12 @@ public class SelfTest implements ClientModInitializer {
 	private static final Logger LOG = LoggerFactory.getLogger("SM-SELFTEST");
 	private static final String WORLD = "smselftest";
 
-	private int phase, ticks, total;
+	private int phase, ticks, total, wait;
 	private double cx, cy, cz;
 
 	@Override
 	public void onInitializeClient() {
-		if (!Boolean.getBoolean("scratchmap.selftest")) return;
+		if (!Boolean.getBoolean("scratchmap.selftest") || System.getProperty("scratchmap.video") != null) return;
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 	}
 
@@ -103,24 +105,66 @@ public class SelfTest implements ClientModInitializer {
 				move(mc, cx + 160 + ticks * 2.0, cz - 80 + ticks * 1.0);
 				if (ticks >= 100) { phase = 6; ticks = 0; shot(mc, "02_hud_after_drawing"); }
 			}
-			case 6 -> {
+			case 6 -> { // held in hands like a vanilla map, at several pitches; one- and two-handed
 				ticks++;
-				if (ticks == 5) dev.scratchmap.client.ScratchMapClientAccess.bigView(true);
-				if (ticks == 15) shot(mc, "03_big_view");
-				if (ticks == 20) onServer(mc, p -> command(p, "scratchmap info"));
-				if (ticks == 25) onServer(mc, p -> command(p, "scratchmap reveal"));
-				if (ticks == 60) shot(mc, "04_big_view_revealed_loaded");
-				if (ticks == 65) {
-					dev.scratchmap.client.ScratchMapClientAccess.bigView(false);
-					onServer(mc, p -> {
+				switch (ticks) {
+					case 2 -> onServer(mc, p -> {
+						command(p, "scratchmap clear");
+						command(p, "scratchmap trace");
+					});
+					case 3 -> { // let the chat messages fade first
+						if (++wait < 230) ticks = 2;
+					}
+					case 5 -> look(mc, cx + 20, cz + 10, 50f);
+					case 30 -> shot(mc, "03_paper_held");
+					case 32 -> dev.scratchmap.client.ScratchMapClientAccess.bigView(true);
+					case 36 -> shot(mc, "04_paper_big_view");
+					case 38 -> dev.scratchmap.client.ScratchMapClientAccess.bigView(false);
+					case 40 -> dev.scratchmap.client.ScratchMapClientAccess.style(1);
+					case 60 -> shot(mc, "05_black_held");
+					case 62 -> dev.scratchmap.client.ScratchMapClientAccess.bigView(true);
+					case 66 -> shot(mc, "06_black_big_view");
+					case 68 -> dev.scratchmap.client.ScratchMapClientAccess.bigView(false);
+					case 70 -> dev.scratchmap.client.ScratchMapClientAccess.style(2);
+					case 90 -> shot(mc, "07_dark_held");
+					case 92 -> dev.scratchmap.client.ScratchMapClientAccess.bigView(true);
+					case 96 -> shot(mc, "08_dark_big_view");
+					case 98 -> {
+						dev.scratchmap.client.ScratchMapClientAccess.bigView(false);
+						dev.scratchmap.client.ScratchMapClientAccess.style(3);
+					}
+					case 110 -> shot(mc, "09_blackmap_held");
+					case 112 -> dev.scratchmap.client.ScratchMapClientAccess.bigView(true);
+					case 116 -> shot(mc, "09b_blackmap_big_view");
+					case 118 -> {
+						dev.scratchmap.client.ScratchMapClientAccess.bigView(false);
+						look(mc, cx + 20, cz + 10, 20f);
+					}
+					case 122 -> shot(mc, "09c_blackmap_pitch20");
+					case 125 -> {
+						look(mc, cx + 20, cz + 10, 40f);
+						onServer(mc, p -> {
+							p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ScratchMap.SCRATCH_MAP));
+							p.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
+						});
+					}
+					case 155 -> shot(mc, "10_blackmap_one_hand");
+					case 160 -> onServer(mc, p -> {
 						p.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+						p.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+						p.connection.teleport(cx + 20, cy + 1, cz + 10, 0f, 25f);
+					});
+					case 200 -> shot(mc, "11_floor_ground_view");
+					case 205 -> onServer(mc, p -> {
 						p.getAbilities().flying = true;
 						p.onUpdateAbilities();
-						p.connection.teleport(cx, cy + 90, cz + 60, 180f, 60f);
+						p.connection.teleport(cx, cy + 110, cz + 70, 180f, 60f);
 					});
+					case 330 -> shot(mc, "12_floor_from_above");
+					case 335 -> { LOG.info("SELFTEST DONE"); mc.stop(); }
+					default -> {
+					}
 				}
-				if (ticks == 160) shot(mc, "05_floor_from_above");
-				if (ticks == 170) { LOG.info("SELFTEST DONE"); mc.stop(); }
 			}
 			default -> {
 			}
@@ -129,6 +173,10 @@ public class SelfTest implements ClientModInitializer {
 
 	private void move(Minecraft mc, double x, double z) {
 		onServer(mc, p -> p.connection.teleport(x, cy, z, p.getYRot(), 30f));
+	}
+
+	private void look(Minecraft mc, double x, double z, float pitch) {
+		onServer(mc, p -> p.connection.teleport(x, cy, z, 0f, pitch));
 	}
 
 	private void onServer(Minecraft mc, Consumer<ServerPlayer> task) {

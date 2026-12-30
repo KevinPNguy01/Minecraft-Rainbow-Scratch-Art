@@ -32,18 +32,21 @@ G = json.loads((HERE / "grid.json").read_text())
 F, VPX, VPY, OX, OY, OZ = (G[k] for k in ("F", "VPX", "VPY", "OX", "OY", "OZ"))
 
 BACK = 27          # tunnel back wall row (grid y)
-GROUND_K = -2      # ground layer (its top is where the heroes stand)
+GROUND_K = -3      # ground layer (its top is where the heroes stand)
 TUNNEL = range(-2, 2)   # grid columns of the cave opening; columns outside are solid to the ground
 GRASS = {"arch_top_l", "arch_top_c1", "arch_top_c2", "arch_top_r", "arch_r2_a",
          "arch_r2_d", "arch_r2_e", "arch_r_3", "pillar_1", "pillar_2"}
+KIND = {b["name"]: b["kind"] for b in G["blocks"]}
 
 
 # --------------------------------------------------------------------- voxels
 def build_cells():
     """cell (i, j, k) -> source block name (for colour)."""
     cells = {}
-    lowest = {}   # grid column -> lowest block seen in it
-    for b in G["blocks"]:
+    arch = [b for b in G["blocks"] if b["kind"] == "arch"]
+    # Cave hill: every arch block continues back into the hill.
+    lowest = {}   # grid column -> lowest arch block seen in it
+    for b in arch:
         i, j, k = b["cell"]
         if i not in lowest or k < lowest[i]["cell"][2]:
             lowest[i] = b
@@ -57,13 +60,25 @@ def build_cells():
         for jj in range(j, BACK):
             for kk in range(GROUND_K + 1, k):
                 cells.setdefault((i, jj, kk), b["name"])
-    xs = [c[0] for c in cells]
-    zs = [c[2] for c in cells]
-    for i in range(min(xs), max(xs) + 1):
-        for k in range(GROUND_K + 1, max(zs) + 1):
+    for i in range(min(lowest), max(lowest) + 1):
+        for k in range(GROUND_K + 1, max(b["cell"][2] for b in arch) + 1):
             cells.setdefault((i, BACK, k), "back_wall")
-    for i in range(min(xs) - 8, max(xs) + 9):
-        for j in range(6, BACK + 1):
+    # Everything else, as boxes on the grid.
+    for b in G["blocks"]:
+        if b["kind"] in ("arch", "water"):     # water is traced in 2D (trace_extras.py)
+            continue
+        i, j, k = b["cell"]
+        n, h, d = b["wide"], b["tall"], b["deep"]
+        if b["kind"] in ("terrain", "log"):
+            k_lo = GROUND_K + 1              # columns stand on the ground
+        else:
+            k_lo = k
+        for a in range(n):
+            for c in range(d):
+                for kk in range(k_lo, k + h):
+                    cells.setdefault((i + a, j + c, kk), b["name"])
+    for i in range(-30, 31):
+        for j in range(3, BACK + 6):
             cells.setdefault((i, j, GROUND_K), "ground")
     return cells
 
@@ -78,21 +93,25 @@ DIRS = {  # neighbour offset -> quad corners in unit-cube coords (outward windin
 }
 
 
-def build_mesh(cells, material_for):
+def build_mesh(cells, material_for, select=lambda name: True, obj_name="Terrain", collection=None):
+    """Exposed faces of the selected cells (all cells still hide each other's faces)."""
     verts, faces, keys = [], [], []
     for (i, j, k), name in cells.items():
+        if not select(name):
+            continue
         for d, quad in DIRS.items():
             if (i + d[0], j + d[1], k + d[2]) in cells:
                 continue
             base = len(verts)
             verts += [(OX + i + a, OY + j + b, OZ + k + c) for a, b, c in quad]
             faces.append(tuple(range(base, base + 4)))
-            is_grass_top = d == (0, 0, 1) and (name in GRASS or name == "ground")
+            is_grass_top = d == (0, 0, 1) and (
+                name in GRASS or name == "ground" or KIND.get(name) == "terrain")
             keys.append("grass_top" if is_grass_top else name)
-    mesh = bpy.data.meshes.new("Terrain")
+    mesh = bpy.data.meshes.new(obj_name)
     mesh.from_pydata(verts, [], faces)
-    obj = bpy.data.objects.new("Terrain", mesh)
-    bpy.context.scene.collection.objects.link(obj)
+    obj = bpy.data.objects.new(obj_name, mesh)
+    (collection or bpy.context.scene.collection).objects.link(obj)
     order = sorted(set(keys))
     for key in order:
         mesh.materials.append(material_for(key))
@@ -138,7 +157,7 @@ def sample_colours():
     img = bpy.data.images.load(str(HERE.parent / "input" / "minecraft-key-art.jpg"))
     px = np.array(img.pixels[:], np.float32).reshape(H, W, 4)[::-1]
     cols = {}
-    for u0, v0, u1, v1, _n, _d, name in BLOCKS:
+    for u0, v0, u1, v1, _n, _d, name, _kind in BLOCKS:
         y0 = int(v0 + (v1 - v0) / 3)
         cols[name] = tuple(px[y0:int(v1) - 2, int(u0) + 2:int(u1) - 2, :3].reshape(-1, 3).mean(0))
     cols["back_wall"] = (0.03, 0.02, 0.05)
@@ -166,7 +185,7 @@ def holdout(name="Holdout"):
     return mat
 
 
-def setup_lines(scene):
+def setup_lines(scene, ground):
     r = scene.render
     r.film_transparent = True
     r.use_freestyle = True
@@ -181,6 +200,10 @@ def setup_lines(scene):
     for attr in ("select_silhouette", "select_border", "select_crease",
                  "select_contour", "select_external_contour"):
         setattr(ls, attr, True)
+    # The ground still hides lines, but its own edges (the horizon) are not drawn.
+    ls.select_by_collection = True
+    ls.collection = ground
+    ls.collection_negation = "EXCLUSIVE"
     style = ls.linestyle or bpy.data.linestyles.new("Ink")
     ls.linestyle = style
     style.color = (0, 0, 0)
@@ -232,9 +255,12 @@ def main():
         bpy.ops.render.render(write_still=True)
         scene.camera = main_cam
     else:
-        setup_lines(scene)
+        ground = bpy.data.collections.new("Ground")
+        scene.collection.children.link(ground)
+        setup_lines(scene, ground)
         hold = holdout()
-        build_mesh(cells, lambda key: hold)
+        build_mesh(cells, lambda key: hold, lambda n: n != "ground")
+        build_mesh(cells, lambda key: hold, lambda n: n == "ground", "Ground", ground)
         scene.render.filepath = str(out / "blender_lines.png")
         bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "scene.blend"))

@@ -11,7 +11,7 @@ def score(cfg):
     r = cv2.resize(cv2.imread('output/render.png'), (1115, 627), interpolation=cv2.INTER_AREA).astype(float)
     return float(np.abs(ART - r).mean())
 
-cfg = {"lights": {"Key": 1.0, "CaveGlow": 1.0, "CaveMouth": 1.0, "PathGlow": 1.0, "FrontRight": 1.0}, "amb": 1.0}
+cfg = {"lights": {"Key": 1.0, "CaveGlow": 1.0, "CaveMouth": 1.0, "PathGlow": 1.0, "FrontRight": 1.0, "HeroFill": 1.0, "MouthFloor": 1.0}, "amb": 1.0}
 best = score(cfg)
 print("start", best, flush=True)
 for rnd in range(2):

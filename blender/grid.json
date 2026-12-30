@@ -1,0 +1,442 @@
+{
+ "F": 846.1802710835037,
+ "VPX": 553.914231724568,
+ "VPY": 442.5599199532808,
+ "OX": 0.4419425368101773,
+ "OY": 0.20895521668642075,
+ "OZ": 0.9286669837155159,
+ "blocks": [
+  {
+   "name": "arch_top_l",
+   "kind": "arch",
+   "cell": [
+    -3,
+    19,
+    4
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_top_c1",
+   "kind": "arch",
+   "cell": [
+    -1,
+    18,
+    4
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_top_c2",
+   "kind": "arch",
+   "cell": [
+    0,
+    18,
+    4
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_top_r",
+   "kind": "arch",
+   "cell": [
+    1,
+    19,
+    4
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r2_a",
+   "kind": "arch",
+   "cell": [
+    -2,
+    18,
+    3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r2_b",
+   "kind": "arch",
+   "cell": [
+    -1,
+    18,
+    3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r2_c",
+   "kind": "arch",
+   "cell": [
+    0,
+    19,
+    3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r2_d",
+   "kind": "arch",
+   "cell": [
+    1,
+    18,
+    3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r2_e",
+   "kind": "arch",
+   "cell": [
+    2,
+    20,
+    3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_l_1",
+   "kind": "arch",
+   "cell": [
+    -3,
+    19,
+    3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_l_2",
+   "kind": "arch",
+   "cell": [
+    -3,
+    19,
+    2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_l_3",
+   "kind": "arch",
+   "cell": [
+    -2,
+    20,
+    2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_l_4",
+   "kind": "arch",
+   "cell": [
+    -3,
+    20,
+    1
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r_1",
+   "kind": "arch",
+   "cell": [
+    1,
+    22,
+    2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r_2",
+   "kind": "arch",
+   "cell": [
+    2,
+    20,
+    2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "arch_r_3",
+   "kind": "arch",
+   "cell": [
+    3,
+    20,
+    2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "pillar_1",
+   "kind": "arch",
+   "cell": [
+    2,
+    19,
+    0
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "pillar_2",
+   "kind": "arch",
+   "cell": [
+    3,
+    19,
+    0
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "pillar_3",
+   "kind": "arch",
+   "cell": [
+    2,
+    19,
+    -1
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 1
+  },
+  {
+   "name": "creeper_col_top",
+   "kind": "terrain",
+   "cell": [
+    -5,
+    20,
+    0
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "creeper_step",
+   "kind": "terrain",
+   "cell": [
+    -4,
+    19,
+    -1
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "sheep_col_top",
+   "kind": "terrain",
+   "cell": [
+    -6,
+    22,
+    -2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "mushroom_ledge",
+   "kind": "terrain",
+   "cell": [
+    -15,
+    28,
+    -2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "waterfall",
+   "kind": "water",
+   "cell": [
+    -9,
+    17,
+    -3
+   ],
+   "wide": 2,
+   "tall": 3,
+   "deep": 3
+  },
+  {
+   "name": "trunk_left",
+   "kind": "log",
+   "cell": [
+    -9,
+    13,
+    0
+   ],
+   "wide": 2,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "canopy_left_high",
+   "kind": "leaves",
+   "cell": [
+    -11,
+    18,
+    6
+   ],
+   "wide": 3,
+   "tall": 2,
+   "deep": 5
+  },
+  {
+   "name": "canopy_left_low",
+   "kind": "leaves",
+   "cell": [
+    -10,
+    14,
+    1
+   ],
+   "wide": 3,
+   "tall": 3,
+   "deep": 5
+  },
+  {
+   "name": "chicken_back_block",
+   "kind": "terrain",
+   "cell": [
+    2,
+    18,
+    -3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "flower_ledge",
+   "kind": "terrain",
+   "cell": [
+    2,
+    13,
+    -2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "right_col_top",
+   "kind": "terrain",
+   "cell": [
+    2,
+    14,
+    0
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "stone_behind_zombie",
+   "kind": "terrain",
+   "cell": [
+    7,
+    20,
+    0
+   ],
+   "wide": 2,
+   "tall": 2,
+   "deep": 2
+  },
+  {
+   "name": "right_ledge",
+   "kind": "terrain",
+   "cell": [
+    6,
+    11,
+    -2
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "front_right_block",
+   "kind": "terrain",
+   "cell": [
+    2,
+    7,
+    -3
+   ],
+   "wide": 1,
+   "tall": 1,
+   "deep": 3
+  },
+  {
+   "name": "trunk_right",
+   "kind": "log",
+   "cell": [
+    11,
+    20,
+    3
+   ],
+   "wide": 2,
+   "tall": 1,
+   "deep": 2
+  },
+  {
+   "name": "canopy_right_high",
+   "kind": "leaves",
+   "cell": [
+    7,
+    15,
+    4
+   ],
+   "wide": 3,
+   "tall": 3,
+   "deep": 5
+  },
+  {
+   "name": "canopy_right_low",
+   "kind": "leaves",
+   "cell": [
+    7,
+    14,
+    1
+   ],
+   "wide": 2,
+   "tall": 3,
+   "deep": 5
+  }
+ ]
+}

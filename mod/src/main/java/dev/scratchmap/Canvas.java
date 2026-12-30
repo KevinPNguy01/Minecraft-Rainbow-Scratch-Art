@@ -34,7 +34,7 @@ public final class Canvas {
 
 	static Canvas current;
 
-	final int x0, z0, width, height, scale;
+	final int x0, z0, width, height, scale, res;
 	int pen;
 	/** Block state id + 1 for scratched pixels, 0 for untouched ones. */
 	final int[] pixels;
@@ -42,7 +42,8 @@ public final class Canvas {
 	private final IntArrayList pending = new IntArrayList();
 	boolean dirty;
 
-	Canvas(int x0, int z0, int width, int height, int scale, int pen) {
+	Canvas(int x0, int z0, int width, int height, int scale, int pen, int res) {
+		this.res = res;
 		this.x0 = x0;
 		this.z0 = z0;
 		this.width = width;
@@ -52,38 +53,67 @@ public final class Canvas {
 		this.pixels = new int[width * height];
 	}
 
+	/** Players whose pen is lifted (/scratchmap pen up): holding the map shows it but doesn't draw. */
+	private static final java.util.Set<UUID> lifted = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	public static boolean isPenLifted(ServerPlayer p) {
+		return lifted.contains(p.getUUID());
+	}
+
+	public static void setPenLifted(ServerPlayer p, boolean up) {
+		if (up) lifted.add(p.getUUID());
+		else lifted.remove(p.getUUID());
+		penMoved(p); // a lifted pen forgets where it was, so putting it down starts a fresh line here
+	}
+
 	static boolean holding(ServerPlayer p) {
-		return !p.isSpectator() && (p.getMainHandItem().is(ScratchMap.SCRATCH_MAP) || p.getOffhandItem().is(ScratchMap.SCRATCH_MAP));
+		return !p.isSpectator() && !lifted.contains(p.getUUID()) && (p.getMainHandItem().is(ScratchMap.SCRATCH_MAP) || p.getOffhandItem().is(ScratchMap.SCRATCH_MAP));
 	}
 
 	static void tick(MinecraftServer server) {
 		Canvas c = current;
 		if (c == null) return;
-		ServerLevel level = server.overworld();
-		for (ServerPlayer p : level.players()) {
-			int cx = (int) Math.floor((p.getX() - c.x0) / c.scale);
-			int cz = (int) Math.floor((p.getZ() - c.z0) / c.scale);
-			if (!holding(p)) {
-				c.lastPixel.remove(p.getUUID());
-				continue;
-			}
-			int[] last = c.lastPixel.get(p.getUUID());
-			if (last == null) {
-				c.stamp(level, cx, cz);
-			} else {
-				c.line(level, last[0], last[1], cx, cz);
-			}
-			c.lastPixel.put(p.getUUID(), new int[]{cx, cz});
+		for (ServerPlayer p : server.overworld().players()) {
+			c.penMove(p);
 		}
 		if (!c.pending.isEmpty()) {
 			c.flush(server);
 		}
 	}
 
+	/**
+	 * Moves this player's pen to where they are now: a line from the last spot if they are holding the map, else
+	 * the pen lifts. Called every server tick and also for every movement and held-item packet (ServerPenMixin), so
+	 * fast flying still traces the exact path instead of one chord per tick.
+	 */
+	public static void penMoved(ServerPlayer p) {
+		Canvas c = current;
+		if (c != null && p.level() == p.level().getServer().overworld()) {
+			c.penMove(p);
+		}
+	}
+
+	private void penMove(ServerPlayer p) {
+		ServerLevel level = p.level();
+		int cx = (int) Math.floor((p.getX() - x0) * res / scale);
+		int cz = (int) Math.floor((p.getZ() - z0) * res / scale);
+		if (!holding(p)) {
+			lastPixel.remove(p.getUUID());
+			return;
+		}
+		int[] last = lastPixel.get(p.getUUID());
+		if (last == null) {
+			stamp(level, cx, cz);
+		} else if (last[0] != cx || last[1] != cz) {
+			line(level, last[0], last[1], cx, cz);
+		}
+		lastPixel.put(p.getUUID(), new int[]{cx, cz});
+	}
+
 	/** Bresenham line of pen stamps, so fast movement still leaves an unbroken stroke. */
 	private void line(ServerLevel level, int ax, int az, int bx, int bz) {
 		int dx = Math.abs(bx - ax), dz = Math.abs(bz - az);
-		if (dx > 64 || dz > 64) { // teleported: don't draw a line across the map
+		if (dx > 64 * res || dz > 64 * res) { // teleported: don't draw a line across the map
 			stamp(level, bx, bz);
 			return;
 		}
@@ -120,7 +150,7 @@ public final class Canvas {
 
 	/** The block on top of the ground at the middle of a pixel, as state id + 1; 0 if it can't be read yet. */
 	int sample(ServerLevel level, int px, int pz) {
-		int wx = x0 + px * scale + scale / 2, wz = z0 + pz * scale + scale / 2;
+		int wx = x0 + (int) Math.floor((px + 0.5) * scale / res), wz = z0 + (int) Math.floor((pz + 0.5) * scale / res);
 		if (!level.hasChunk(wx >> 4, wz >> 4)) return 0;
 		int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
 		if (y < level.getMinY()) return 0;
@@ -147,14 +177,14 @@ public final class Canvas {
 	}
 
 	Net.Info info() {
-		return new Net.Info(x0, z0, width, height, scale, pen);
+		return new Net.Info(x0, z0, width, height, scale, pen, res);
 	}
 
 	/** Full state for one player: placement, then every scratched pixel. */
 	static void sendAll(ServerPlayer p) {
 		Canvas c = current;
 		if (c == null) {
-			ServerPlayNetworking.send(p, new Net.Info(0, 0, 0, 0, 1, 0));
+			ServerPlayNetworking.send(p, new Net.Info(0, 0, 0, 0, 1, 0, 1));
 			return;
 		}
 		ServerPlayNetworking.send(p, c.info());
@@ -188,6 +218,56 @@ public final class Canvas {
 		}
 	}
 
+	/**
+	 * Preview of a finished tracing: scratches every pixel on a line of the line art (guide.png), showing the
+	 * floor block the layout put there. Only meaningful for a canvas made by /scratchmap setup.
+	 */
+	int traceLineArt(LayoutBuilder.Layout layout) throws IOException {
+		java.awt.image.BufferedImage guide;
+		try (InputStream in = LayoutBuilder.open("guide.png")) {
+			guide = javax.imageio.ImageIO.read(in);
+		}
+		if (guide == null) throw new IOException("guide.png could not be read");
+		// the line art at canvas size, then widened to the pen, as if each line had been walked with the map
+		boolean[] line = new boolean[width * height];
+		// sampled smoothly (bilinear), so the lines stay smooth when the canvas is finer than the line art
+		int gw = guide.getWidth(), gh = guide.getHeight();
+		int[] ga = new int[gw * gh];
+		for (int gy = 0; gy < gh; gy++) for (int gx = 0; gx < gw; gx++) ga[gy * gw + gx] = guide.getRGB(gx, gy) >>> 24;
+		for (int z = 0; z < height; z++) {
+			double fy = Math.max(0, (z + 0.5) * gh / height - 0.5);
+			int y0 = Math.min(gh - 1, (int) fy), y1 = Math.min(gh - 1, y0 + 1);
+			double ty = fy - y0;
+			for (int x = 0; x < width; x++) {
+				double fx = Math.max(0, (x + 0.5) * gw / width - 0.5);
+				int x0 = Math.min(gw - 1, (int) fx), x1 = Math.min(gw - 1, x0 + 1);
+				double tx = fx - x0;
+				double a = (ga[y0 * gw + x0] * (1 - tx) + ga[y0 * gw + x1] * tx) * (1 - ty)
+						+ (ga[y1 * gw + x0] * (1 - tx) + ga[y1 * gw + x1] * tx) * ty;
+				line[z * width + x] = a >= 90;
+			}
+		}
+		int r = pen, r2 = r * r + r, count = 0;
+		for (int z = 0; z < height; z++) {
+			for (int x = 0; x < width; x++) {
+				boolean hit = false;
+				for (int dz = -r; dz <= r && !hit; dz++) {
+					for (int dx = -r; dx <= r && !hit; dx++) {
+						int nx = x + dx, nz = z + dz;
+						hit = dx * dx + dz * dz <= r2 && nx >= 0 && nz >= 0 && nx < width && nz < height && line[nz * width + nx];
+					}
+				}
+				if (!hit) continue;
+				int lx = x * layout.width() / width, lz = z * layout.height() / height;
+				BlockState state = layout.palette()[Byte.toUnsignedInt(layout.index()[lz * layout.width() + lx])];
+				pixels[z * width + x] = Block.getId(state) + 1;
+				count++;
+			}
+		}
+		dirty = true;
+		return count;
+	}
+
 	// ---- persistence
 
 	private static Path file(MinecraftServer server) {
@@ -199,8 +279,12 @@ public final class Canvas {
 		Path f = file(server);
 		if (!Files.exists(f)) return;
 		try (InputStream raw = Files.newInputStream(f); DataInputStream in = new DataInputStream(new GZIPInputStream(raw))) {
-			if (in.readInt() != MAGIC || in.readInt() != 1) throw new IOException("not a scratch map file");
-			Canvas c = new Canvas(in.readInt(), in.readInt(), in.readInt(), in.readInt(), in.readInt(), in.readInt());
+			if (in.readInt() != MAGIC) throw new IOException("not a scratch map file");
+			int version = in.readInt();
+			if (version != 1 && version != 2) throw new IOException("unknown scratch map version " + version);
+			int x0 = in.readInt(), z0 = in.readInt(), w = in.readInt(), h = in.readInt(), scale = in.readInt(), pen = in.readInt();
+			int res = version >= 2 ? in.readInt() : 1;
+			Canvas c = new Canvas(x0, z0, w, h, scale, pen, res);
 			for (int i = 0; i < c.pixels.length; i++) c.pixels[i] = in.readInt();
 			current = c;
 			ScratchMap.LOGGER.info("Loaded scratch map {}x{} at {}, {}", c.width, c.height, c.x0, c.z0);
@@ -222,9 +306,9 @@ public final class Canvas {
 			Path tmp = f.resolveSibling("scratchmap.bin.tmp");
 			try (OutputStream raw = Files.newOutputStream(tmp); DataOutputStream out = new DataOutputStream(new GZIPOutputStream(raw))) {
 				out.writeInt(MAGIC);
-				out.writeInt(1);
+				out.writeInt(2);
 				out.writeInt(c.x0); out.writeInt(c.z0); out.writeInt(c.width); out.writeInt(c.height);
-				out.writeInt(c.scale); out.writeInt(c.pen);
+				out.writeInt(c.scale); out.writeInt(c.pen); out.writeInt(c.res);
 				for (int v : c.pixels) out.writeInt(v);
 			}
 			Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);

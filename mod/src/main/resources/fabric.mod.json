@@ -11,6 +11,6 @@
 		"main": ["dev.scratchmap.ScratchMap"],
 		"client": ["dev.scratchmap.client.ScratchMapClient"]
 	},
-	"mixins": [{"config": "scratchmap.client.mixins.json", "environment": "client"}],
+	"mixins": ["scratchmap.mixins.json", {"config": "scratchmap.client.mixins.json", "environment": "client"}],
 	"depends": {"fabricloader": ">=0.20.1", "minecraft": "~26.4", "java": ">=25", "fabric-api": "*"}
 }

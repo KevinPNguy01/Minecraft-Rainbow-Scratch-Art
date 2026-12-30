@@ -11,6 +11,7 @@ SONG_AT_BIG = 133.5        # song time (s) at the zoom into the map
 FADE_AFTER_BIG = 4.0       # the fade to black starts this long after the zoom (song 2:17.5)
 FADE = 2.5                 # and lasts this long
 FADE_IN = 2.0              # the song fades in over the first seconds of the video
+AUDIO_LEAD = 0.5           # the music plays this much earlier than the picture timing above
 
 rec, song, out = sys.argv[1:4]
 setup = json.load(open("work/video/setup.json", encoding="utf-8"))
@@ -19,7 +20,7 @@ with open("work/video/frames.bin", "rb") as fh:
 big = setup["bigFrame"] / FPS
 fade_at = big + FADE_AFTER_BIG
 end = fade_at + FADE
-offset = SONG_AT_BIG - big
+offset = SONG_AT_BIG - big + AUDIO_LEAD
 print(f"video {M / FPS:.3f} s, zoom at {big:.3f} s, song starts at {offset:.3f} s, fade {fade_at:.3f}-{end:.3f} s")
 assert offset >= 0 and end <= M / FPS + 0.05
 vf = f"fade=t=out:st={fade_at:.3f}:d={FADE}"

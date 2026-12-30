@@ -39,13 +39,14 @@ MOBS = {
               (390, 490), (383, 470)],
     # Steve + Alex overlap, so they are one cut-out; the edge between them comes
     # from the inner edges.
-    "heroes": [(441, 392), (447, 387), (480, 416), (488, 417), (509, 416), (509, 383),
-               (514, 380), (561, 390), (562, 422), (574, 426), (577, 420), (577, 396),
-               (583, 391), (625, 391), (628, 396), (628, 439), (640, 439), (644, 410),
-               (649, 402), (670, 413), (684, 427), (690, 451), (690, 481), (683, 482),
+    "heroes": [(441, 392), (447, 387), (480, 416), (488, 417), (510, 416), (511, 384),
+               (513, 382), (559, 390), (563, 393), (563, 422), (574, 426), (577, 420),
+               (577, 396), (583, 391), (625, 391), (628, 396), (628, 440), (652, 441),
+               (657, 428), (651, 420), (644, 411), (645, 404), (650, 401), (672, 416),
+               (684, 427), (687, 445), (690, 462), (690, 488), (682, 489), (678, 470),
                (676, 465), (668, 479), (630, 479), (630, 505), (625, 520), (610, 522),
-               (610, 560), (583, 562), (583, 503), (560, 502), (556, 518), (534, 518),
-               (528, 494), (510, 532), (508, 537), (488, 533), (490, 521), (512, 479),
+               (610, 560), (583, 562), (583, 503), (581, 480), (548, 479), (546, 518),
+               (534, 518), (531, 497), (509, 539), (487, 531), (490, 521), (512, 479),
                (510, 440), (490, 432), (470, 434), (457, 432), (458, 424), (441, 396)],
     "chicken": [(650, 528), (680, 528), (680, 540), (693, 532), (708, 538), (705, 551),
                 (682, 558), (682, 590), (675, 600), (668, 605), (660, 602), (657, 610),
@@ -95,7 +96,7 @@ def bbox(poly, pad=10):
     return (*(a.min(0) - pad), *(a.max(0) + pad))
 
 
-def segment(img, poly, iters=6, inner=5, outer=6):
+def segment(img, poly, iters=6, inner=5, outer=6, grow=2):
     """GrabCut restricted to a band around the rough polygon (sizes in source px)."""
     rough = np.zeros(img.shape[:2], np.uint8)
     cv2.fillPoly(rough, [(np.array(poly) * UP).astype(np.int32)], 255)
@@ -109,6 +110,8 @@ def segment(img, poly, iters=6, inner=5, outer=6):
     bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.grabCut(img, mask, None, bg, fg, iters, cv2.GC_INIT_WITH_MASK)
     sil = np.isin(mask, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8) * 255
+    # May shrink to the real edge, but never grow more than `grow` px past the guide.
+    sil &= cv2.dilate(rough, k(grow)) if grow else rough
     # Keep the largest blob plus any big pieces (a held sword), smooth jaggies.
     sil = cv2.morphologyEx(sil, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     sil = cv2.morphologyEx(sil, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
@@ -149,7 +152,7 @@ def inner_edges(img, sil, detail=0.5):
     cs, _ = cv2.findContours(e, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
     lines = []
     for c in cs:
-        if cv2.arcLength(c, False) < 8 * UP:
+        if cv2.arcLength(c, False) < 12 * UP:
             continue
         a = cv2.approxPolyDP(c, 1.0 * UP, False).reshape(-1, 2) / UP
         lines.append([(round(x, 1), round(y, 1)) for x, y in a])
